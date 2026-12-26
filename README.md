@@ -18,7 +18,7 @@ Hierarchical Bayesian player ratings · 100,000-run Monte Carlo bracket simulati
 > **🏆 Tournament archive — pipeline disabled.**
 > Spain defeated Argentina 1–0 (AET) in the Final on **July 19, 2026** to win the 2026 FIFA World Cup.
 > The nightly ETL schedule is disabled; the site and all data are frozen at that result.
-> Forecasts saved before kickoff: **31 of 32 knockout matches · favourite advanced in 24 · Brier score 0.171** (bookmakers 0.169 on the same matches, coin flip 0.250; lower is better). See [How accurate was it?](#-how-accurate-was-it)
+> Forecasts made and stored before kickoff: **31 of 32 knockout matches · favourite advanced in 24 · Brier score 0.171** (bookmakers 0.169 on the same matches, coin flip 0.250; lower is better). See [How accurate was it?](#-how-accurate-was-it)
 >
 > | Award | Winner |
 > |-------|--------|
@@ -30,7 +30,7 @@ Hierarchical Bayesian player ratings · 100,000-run Monte Carlo bracket simulati
 
 ## 🎯 How accurate was it?
 
-Each knockout match is scored on the last forecast committed to this repository before kickoff.
+TrueScout forecast the knockout matches before they were played. The table scores the last forecast stored in this repository before each kickoff.
 
 | 31 matches | Brier score (lower is better) | Favourite advanced |
 |---|---|---|
@@ -40,12 +40,12 @@ Each knockout match is scored on the last forecast committed to this repository 
 
 TrueScout did much better than a coin flip and about as well as the bookmakers. 31 matches is too few to say which of the two was better.
 
-- **One match is missing.** South Africa v Canada, the first knockout match, has no forecast saved before kickoff.
-- **Saved is not the same as shown.** Commit times show when a forecast was saved here, from 16 minutes to 18 hours before kickoff. They don't prove it was on the live site by then.
+- **One match is missing.** South Africa v Canada, the first knockout match, has no forecast stored before kickoff.
+- **Timing comes from the commit history.** The forecasts were stored between 16 minutes and 18 hours before kickoff. The history doesn't show when each one reached the live site.
 - **Bookmaker figures are converted.** ESPN lists 90-minute win, draw and loss odds. The draw is split evenly to estimate each team's chance of advancing. These are not closing odds.
 - **The model changed during the tournament**, so this is the record of the project, not of one fixed model.
 
-**Correction, December 2026:** this page used to report 24 of 32 and a Brier score of 0.202 as the track record. Those numbers came from recalculating every match after the results were known, using end-of-tournament ratings and a scale fitted to the same matches. They were not forecasts. `frontend/public/data/brier.json` still holds the recalculated numbers.
+**Why an older version of this page said 24 of 32 and 0.202:** each night the tracker ran every completed match through the model again, not just the next one, and replaced the number it displayed. That made forecasts from before the match look as if they were made afterwards, and it scored the re-run numbers instead of the originals. The table above uses the originals. `frontend/public/data/brier.json` still holds the re-run numbers.
 
 ---
 
@@ -72,7 +72,7 @@ A **hierarchical Bayesian model** uses two years of club-season data as the *pri
 The remaining knockout bracket is simulated **100,000 times** every matchday, producing per-team advancement and title probabilities. The result is an interactive **Knockout Tree** that updates the moment each round completes. A lightweight rest-days strength adjustment (`-0.10 × max(0, 3 - rest_days)`) adds a directional fatigue signal.
 
 ### 📊 Brier-score tracker
-The tracker compares the model with betting-market odds and a coin flip. It recalculates every past match with the latest ratings on each run, so it shows how well the final model fits the results, not how good the forecasts were. The forecast record is under [How accurate was it?](#-how-accurate-was-it)
+The tracker compares the model with betting-market odds and a coin flip. Each run puts every completed match through the model again with the latest ratings, so its numbers differ from the forecasts stored before each match. Those original forecasts are scored under [How accurate was it?](#-how-accurate-was-it)
 
 ### 📝 Confidence-gated tactical narratives
 A RAG "Tactical Storytelling" layer generates a scouting report on demand for any player. It is **role-aware**: high-confidence players get a metrics-driven **"Data Analyst"** voice, while sparse-data players are routed to a **"Traditional Scout"** voice that is explicitly forbidden from inventing statistics. Narratives run through **Gemini 2.5 Flash**, falling back to Gemini 2.0 Flash.

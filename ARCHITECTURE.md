@@ -55,9 +55,9 @@ simulations (run_date, round, team_id → teams.id, advance_prob, title_prob)
 - `simulations` is rewritten each nightly run; `brier_log` gets one row per match per run
   date, recalculated with the latest ratings each time.
 
-> **Correction, December 2026:** `brier_log` is not a record of forecasts. Each run recalculates every
-> completed match with the latest ratings, so its scores look back at the results. The record of
-> forecasts saved before kickoff is in [`README.md`](README.md#-how-accurate-was-it).
+> **Note:** forecasts were stored before each match, in `matchups.json`. `brier_log` holds something else: each
+> run puts every completed match through the model again with the latest ratings. The original forecasts
+> are scored in [`README.md`](README.md#-how-accurate-was-it).
 
 **Static override / supplementary files** (not DuckDB tables — flat JSON under `data/static/`,
 applied during ETL or read directly by the frontend):

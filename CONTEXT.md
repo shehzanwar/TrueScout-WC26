@@ -166,7 +166,7 @@ Full DDL in `etl/db/init_db.py`. Key tables for the pipeline:
 | `archetypes` | K-Means cluster assignment per player. Written by `etl/models/archetypes.py`. |
 | `player_ratings` | Bayesian posteriors. Written by `etl/models/bayesian_ratings.py`. |
 | `simulations` | Monte Carlo results. Fully rewritten each run. |
-| `brier_log` | Look-back log, not saved forecasts. Every run recalculates all completed matches. UNIQUE on `(event_id, run_date)`; same-day re-runs replace rows. |
+| `brier_log` | Re-run log. Every run puts all completed matches through the model again; the forecasts stored before each match are in `matchups.json`. UNIQUE on `(event_id, run_date)`; same-day re-runs replace rows. |
 | `club_priors` | 2-yr club Understat priors. Written by `etl/load/load_club_priors.py`. |
 
 ---
@@ -287,9 +287,9 @@ matches are played and new fixtures are committed.
 
 Compares the TrueScout model with betting-market odds for completed knockout matches.
 
-> **Correction, December 2026:** `brier_log` is not a record of forecasts. Each run recalculates every
-> completed match with the latest ratings, so its scores look back at the results. The record of
-> forecasts saved before kickoff is in [`README.md`](README.md#-how-accurate-was-it).
+> **Note:** forecasts were stored before each match, in `matchups.json`. `brier_log` holds something else: each
+> run puts every completed match through the model again with the latest ratings. The original forecasts
+> are scored in [`README.md`](README.md#-how-accurate-was-it).
 
 **The 2-way knockout conversion (critical):**
 ESPN offers 3-way 90-minute odds (H/D/A). Knockout matches cannot end in a draw. Conversion:
