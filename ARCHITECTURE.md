@@ -52,7 +52,12 @@ simulations (run_date, round, team_id → teams.id, advance_prob, title_prob)
 - `club_priors` (the Bayesian prior) and `player_match_stats` (the WC likelihood) both feed
   `player_ratings`.
 - `archetypes` scopes percentile/Z-score calculations so a defender isn't judged on attacking output.
-- `simulations` is rewritten each nightly run; `brier_log` is append-only for tracking over time.
+- `simulations` is rewritten each nightly run; `brier_log` gets one row per match per run
+  date, recalculated with the latest ratings each time.
+
+> **Correction, December 2026:** `brier_log` is not a record of forecasts. Each run recalculates every
+> completed match with the latest ratings, so its scores look back at the results. The record of
+> forecasts saved before kickoff is in [`README.md`](README.md#-how-accurate-was-it).
 
 **Static override / supplementary files** (not DuckDB tables — flat JSON under `data/static/`,
 applied during ETL or read directly by the frontend):

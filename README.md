@@ -18,7 +18,7 @@ Hierarchical Bayesian player ratings · 100,000-run Monte Carlo bracket simulati
 > **🏆 Tournament archive — pipeline disabled.**
 > Spain defeated Argentina 1–0 (AET) in the Final on **July 19, 2026** to win the 2026 FIFA World Cup.
 > The nightly ETL schedule is disabled; the site and all data are frozen at that result.
-> Track record: **32 matches graded · 24/32 correct · avg Brier 0.202 (+19.2% vs coin flip)**.
+> Forecasts saved before kickoff: **31 of 32 knockout matches · favourite advanced in 24 · Brier score 0.171** (bookmakers 0.169 on the same matches, coin flip 0.250; lower is better). See [How accurate was it?](#-how-accurate-was-it)
 >
 > | Award | Winner |
 > |-------|--------|
@@ -28,14 +28,35 @@ Hierarchical Bayesian player ratings · 100,000-run Monte Carlo bracket simulati
 
 ---
 
+## 🎯 How accurate was it?
+
+Each knockout match is scored on the last forecast committed to this repository before kickoff.
+
+| 31 matches | Brier score (lower is better) | Favourite advanced |
+|---|---|---|
+| TrueScout | 0.171 | 24 of 31 |
+| Bookmakers | 0.169 | 23 of 31 |
+| Coin flip | 0.250 | n/a |
+
+TrueScout did much better than a coin flip and about as well as the bookmakers. 31 matches is too few to say which of the two was better.
+
+- **One match is missing.** South Africa v Canada, the first knockout match, has no forecast saved before kickoff.
+- **Saved is not the same as shown.** Commit times show when a forecast was saved here, from 16 minutes to 18 hours before kickoff. They don't prove it was on the live site by then.
+- **Bookmaker figures are converted.** ESPN lists 90-minute win, draw and loss odds. The draw is split evenly to estimate each team's chance of advancing. These are not closing odds.
+- **The model changed during the tournament**, so this is the record of the project, not of one fixed model.
+
+**Correction, December 2026:** this page used to report 24 of 32 and a Brier score of 0.202 as the track record. Those numbers came from recalculating every match after the results were known, using end-of-tournament ratings and a scale fitted to the same matches. They were not forecasts. `frontend/public/data/brier.json` still holds the recalculated numbers.
+
+---
+
 ## 📖 Overview
 
-**TrueScout** is a self-running, data-driven intelligence dashboard for the **2026 FIFA World Cup knockout stage**. It answers two questions that ordinary stats cannot:
+**TrueScout** is a data-driven dashboard for the **2026 FIFA World Cup knockout stage**, now a finished archive. It set out to answer two questions that ordinary stats cannot:
 
 1. **"How good is this player *really*?"** — raw numbers lie because a 20-goal season in a weak league is not the same as 20 goals in a top-5 European league. TrueScout translates two years of club form into a single, league-adjusted, position-scoped rating using a **hierarchical Bayesian model**, then updates it with World Cup minutes as fresh evidence.
-2. **"Who's actually going to win?"** — it re-simulates the **remaining bracket 100,000 times** every matchday to produce calibrated title and advancement probabilities, and grades itself against the betting market with a running **Brier score**.
+2. **"Who's actually going to win?"** — it simulated the **remaining bracket 100,000 times** in each pipeline run to estimate title and advancement probabilities, which can be compared with the betting market using a **Brier score**.
 
-Every night, an automated pipeline pulls the day's results, refreshes the ratings, re-runs the simulation, and republishes the dashboard — no manual intervention required.
+During the tournament, a nightly pipeline pulled results, refreshed the ratings, re-ran the simulation and exported the data. Sofascore blocks cloud servers, so its data was added from a local machine. The schedule is now off.
 
 > **Live site:** [truescout.vercel.app](https://truescout.vercel.app)
 > **Repository:** [github.com/shehzanwar/TrueScout-WC26](https://github.com/shehzanwar/TrueScout-WC26)
@@ -50,11 +71,11 @@ A **hierarchical Bayesian model** uses two years of club-season data as the *pri
 ### 🌳 Monte Carlo bracket simulation
 The remaining knockout bracket is simulated **100,000 times** every matchday, producing per-team advancement and title probabilities. The result is an interactive **Knockout Tree** that updates the moment each round completes. A lightweight rest-days strength adjustment (`-0.10 × max(0, 3 - rest_days)`) adds a directional fatigue signal.
 
-### 📊 Brier-score calibration tracker
-Instead of claiming to "beat the market," TrueScout logs a **Brier score** against betting-market odds after every round — an honest, measured calibration check. The dashboard surfaces graded matches, the running Brier score, and the edge versus a coin-flip baseline.
+### 📊 Brier-score tracker
+The tracker compares the model with betting-market odds and a coin flip. It recalculates every past match with the latest ratings on each run, so it shows how well the final model fits the results, not how good the forecasts were. The forecast record is under [How accurate was it?](#-how-accurate-was-it)
 
 ### 📝 Confidence-gated tactical narratives
-A RAG "Tactical Storytelling" layer generates a scouting report on demand for any player. It is **role-aware**: high-confidence players get a metrics-driven **"Data Analyst"** voice, while sparse-data players are routed to a **"Traditional Scout"** voice that is explicitly forbidden from inventing statistics. Narratives run through **Gemini 2.5 Flash** with an OpenRouter fallback chain.
+A RAG "Tactical Storytelling" layer generates a scouting report on demand for any player. It is **role-aware**: high-confidence players get a metrics-driven **"Data Analyst"** voice, while sparse-data players are routed to a **"Traditional Scout"** voice that is explicitly forbidden from inventing statistics. Narratives run through **Gemini 2.5 Flash**, falling back to Gemini 2.0 Flash.
 
 ### 🏠 Insight-driven home page
 The landing surface surfaces the four things a fan wants first — **Title Favorites**, **Next Match** with win probabilities, a **Value Pick** card highlighting the biggest model-vs-bookies gap, and the **Top Performers** leaderboard.
@@ -73,8 +94,8 @@ A dedicated `/compare` view puts any two players head-to-head on ratings and att
 | **Modeling** | NumPy (Bayesian + Monte Carlo) · scikit-learn (K-Means archetypes, Elastic Net) | The Bayesian model is **pure NumPy** — no PyMC/NumPyro dependency. |
 | **Database** | DuckDB (in-process OLAP) over Parquet | Single file-based store; no Postgres in V1. |
 | **Ingestion** | `curl_cffi` (Sofascore, TLS-spoofed) · `httpx`/`requests` (ESPN) · `understatapi` (club xG/xA priors) · `soccerdata` (Club Elo) | Replaces FBref (Opta data blackout, Jan 2026). |
-| **LLM** | Gemini 2.5 Flash (native REST) · OpenRouter fallback chain (Laguna M.1 → Gemma 4 31B → Nemotron → Llama 3.3 70B) | On-demand via Next.js API route; reasoning-tag stripping + `maxDuration = 60`. |
-| **Orchestration** | GitHub Actions (nightly, 02:00 UTC) | 9-step ETL → re-model → re-sim → Brier → export. |
+| **LLM** | Gemini 2.5 Flash (native REST), falling back to Gemini 2.0 Flash | On-demand via Next.js API route; reasoning-tag stripping + `maxDuration = 60`. |
+| **Orchestration** | GitHub Actions (nightly at 02:00 UTC during the tournament, now manual only) | 9-step ETL → re-model → re-sim → Brier → export. |
 | **Hosting** | Next.js on Vercel + static JSON committed to the repo | No Docker, no paid cloud servers. |
 
 ---
@@ -96,11 +117,10 @@ TrueScout-WC26/
 │   ├── audits/               # Data-quality audit scripts
 │   └── utils/                # Team-name aliases + shared helpers
 ├── data/                     # DuckDB file + Parquet (bronze/silver/gold) + static/ JSON
-├── .github/workflows/        # nightly.yml — scheduled ETL + export pipeline
+├── .github/workflows/        # nightly.yml — ETL + export (schedule off); deploy.yml — Vercel deploy
 ├── main.py                   # FastAPI application entry point
 ├── run_nightly.py            # 9-step nightly orchestrator
 ├── config.py                 # Pydantic settings (env-driven)
-├── check.py                  # Inspect player ratings + prior status from DuckDB
 ├── requirements.txt          # Python dependencies (pinned for the tournament)
 ├── PRD.md                    # Lean product spec (the "what")
 ├── ARCHITECTURE.md           # Technical spec (the "how")
@@ -116,7 +136,7 @@ TrueScout-WC26/
 
 ### The nightly pipeline (`run_nightly.py`)
 
-Every night at **02:00 UTC**, a GitHub Actions workflow runs the full pipeline. Each step is wrapped in `try/except` with soft-fail, so a single blocked scrape (e.g. a Sofascore Cloudflare challenge) never aborts the whole run.
+During the tournament, a GitHub Actions workflow ran the full pipeline at **02:00 UTC** each night. It can now only be started by hand. Each step is wrapped in `try/except` with soft-fail, so a single blocked scrape (e.g. a Sofascore Cloudflare challenge) never aborts the whole run.
 
 ```text
 GitHub Actions (nightly.yml)
@@ -155,7 +175,7 @@ GitHub Actions (nightly.yml)
 ### 1. Clone the repository
 
 ```bash
-git clone [https://github.com/shehzanwar/TrueScout-WC26.git](https://github.com/shehzanwar/TrueScout-WC26.git)
+git clone https://github.com/shehzanwar/TrueScout-WC26.git
 cd TrueScout-WC26
 
 ```
@@ -179,7 +199,7 @@ npm run dev                   # http://localhost:3000
 
 ```
 
-The dashboard ships with placeholder JSON, so it runs even before the pipeline has executed.
+The repository includes the final tournament data, so the dashboard runs without the pipeline.
 
 ### 4. (Optional) Run the FastAPI backend locally
 
@@ -195,10 +215,9 @@ Copy `.env.example` → `.env` and configure. The most important ones:
 | Variable | Purpose | Required? |
 | --- | --- | --- |
 | `GOOGLE_AI_API_KEY` | Powers "Generate Scouting Report" (Gemini 2.5 Flash) | **Yes** (for narratives) |
-| `OPENROUTER_API_KEY` | Legacy fallback / Python-side narrative pre-gen | No |
-| `OPENROUTER_MODEL` | Default OpenRouter model id | No |
+| `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` | Only for the optional local API; the site does not use them | No |
 | `DUCKDB_PATH` | Location of the DuckDB file | No (has default) |
-| `MC_ITERATIONS` | Monte Carlo iterations per run (default `10000`) | No |
+| `MC_ITERATIONS` | Not used. The simulator runs 100,000 iterations; change it with `--n-sim` | No |
 | `CONFIDENCE_SCORE_THRESHOLD` | Below this → "Traditional Scout" LLM voice | No |
 | `NARRATIVE_CONFIDENCE_THRESHOLD` | Routing threshold for "Data Analyst" voice | No |
 | `ALLOWED_ORIGINS` | CORS allow-list (JSON array) | No |
@@ -207,14 +226,14 @@ Copy `.env.example` → `.env` and configure. The most important ones:
 
 ## ☁️ Deployment
 
-TrueScout is designed for **zero-cost hosting**: static JSON committed to the repo + a Next.js app on Vercel + a scheduled GitHub Actions runner. Full step-by-step instructions live in [`DEPLOYMENT.md`](https://www.google.com/search?q=DEPLOYMENT.md).
+TrueScout is designed for **zero-cost hosting**: static JSON committed to the repo + a Next.js app on Vercel + a scheduled GitHub Actions runner. Full step-by-step instructions live in [`DEPLOYMENT.md`](DEPLOYMENT.md).
 
 ### Vercel (frontend)
 
 1. Import the repo at [vercel.com](https://vercel.com) → **Add New Project**.
 2. Set **Framework Preset** → `Next.js`, **Root Directory** → `frontend`.
 3. Add `GOOGLE_AI_API_KEY` under **Project Settings → Environment Variables**.
-4. Deploy — the placeholder JSONs work on first run.
+4. Deploy — the committed tournament data works on first run.
 
 > **Note:** the narrative route sets `maxDuration = 60`, which requires **Vercel Pro**. On the Hobby tier (10s cap) slow LLM responses may time out; the on-demand UI button remains the active path.
 
@@ -254,15 +273,15 @@ git push                        # Vercel redeploys in ~30s
 
 ## ⚖️ Legal & Usage Notes
 
-* **Personal-use, rate-limited, cached, and non-redistributed.** Scraping Sofascore / ESPN / Understat may violate their terms of service; this project is a personal analytics portfolio piece, **not** a commercial data product.
-* **Probabilities are statistical model estimates** — not predictions, guarantees, or betting advice. The Brier tracker is a calibration check, not a claim of beating the market.
+* **Personal, non-commercial, rate-limited and cached.** Some collected source data is committed under `data/`; it belongs to its providers. Scraping Sofascore / ESPN / Understat may violate their terms of service; this project is a personal analytics portfolio piece, **not** a commercial data product.
+* **Probabilities are statistical model estimates** — not predictions, guarantees, or betting advice. The model did not beat the market.
 * Secrets (API keys) live in `.env`, which is git-ignored and never committed.
 
 ---
 
 ## 🗺️ Roadmap
 
-A full Phase 5 queue lives in [`BOARD.md`](https://www.google.com/search?q=BOARD.md). Highlights:
+A full Phase 5 queue lives in [`BOARD.md`](BOARD.md). The tournament is over and development has stopped. Highlights of the list as it stood:
 
 * **AI Analyst stabilization** — Vercel `maxDuration = 60`, reasoning-tag stripping, robust fallback model chain.
 * **Nightly narrative pre-generation (PR7)** — Python emits structured fact bullets; the LLM only rephrases and can never invent numbers (templated anti-hallucination pattern).
@@ -280,8 +299,8 @@ Explicitly **out of scope** for V1 (parked, not lost): live minute-by-minute fir
 | --- | --- |
 | [`PRD.md`](PRD.md) | Product scope, success metrics, user flow, in/out-of-scope |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | Tech stack, data model, third-party APIs, risk register |
-| [`DEPLOYMENT.md`](https://www.google.com/search?q=DEPLOYMENT.md) | Vercel + GitHub Actions setup, local dev, failure modes |
-| [`BOARD.md`](https://www.google.com/search?q=BOARD.md) | Roadmap phases and backlog |
+| [`DEPLOYMENT.md`](DEPLOYMENT.md) | Vercel + GitHub Actions setup, local dev, failure modes |
+| [`BOARD.md`](BOARD.md) | Roadmap phases and backlog |
 | [`CONTEXT.md`](CONTEXT.md) | Living project context |
 
 ---
@@ -301,7 +320,7 @@ This is a personal portfolio project, but suggestions and issue reports are welc
 
 **Shehzad Anwar** — [github.com/shehzanwar](https://github.com/shehzanwar)
 
-Built as a rigorous, self-running analytics portfolio piece for the 2026 FIFA World Cup. Thanks to the maintainers of `understatapi`, `soccerdata`, and `curl_cffi`, and to the open football-analytics community whose public work made the league-strength translation possible.
+Built as an analytics portfolio piece for the 2026 FIFA World Cup. Thanks to the maintainers of `understatapi`, `soccerdata`, and `curl_cffi`, and to the open football-analytics community whose public work made the league-strength translation possible.
 
 **[🌐 Live Dashboard](https://truescout.vercel.app)** · **[📦 Source Code](https://github.com/shehzanwar/TrueScout-WC26)**
 
