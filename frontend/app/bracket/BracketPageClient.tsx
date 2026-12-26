@@ -1,8 +1,10 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { withBase } from "@/lib/basePath"
 import type { SimulationsResponse, MatchupsResponse } from "@/lib/api"
 import { buildBracket } from "@/lib/bracket"
+import { withSavedForecasts, type PublishedForecast } from "@/lib/forecasts"
 import type { BracketData } from "@/lib/bracket"
 import BracketGrid from "./BracketGrid"
 
@@ -17,13 +19,15 @@ export default function BracketPageClient() {
 
     async function load() {
       try {
-        const [simRes, matchupsRes] = await Promise.all([
-          fetch("/data/simulations.json"),
-          fetch("/data/matchups.json"),
+        const [simRes, matchupsRes, forecastRes] = await Promise.all([
+          fetch(withBase("/data/simulations.json")),
+          fetch(withBase("/data/matchups.json")),
+          fetch(withBase("/data/published_forecasts.json")),
         ])
-        if (!simRes.ok || !matchupsRes.ok) throw new Error("fetch failed")
+        if (!simRes.ok || !matchupsRes.ok || !forecastRes.ok) throw new Error("fetch failed")
         const simData: SimulationsResponse = await simRes.json()
         const allMatchups: Record<string, MatchupsResponse> = await matchupsRes.json()
+        const { matches: forecasts }: { matches: PublishedForecast[] } = await forecastRes.json()
 
         if (cancelled) return
         setRunInfo({ date: simData.run_date, n: simData.n_iterations })
@@ -32,8 +36,10 @@ export default function BracketPageClient() {
         const r16Data = allMatchups["R16"] ?? undefined
         if (!r32Data) { setError(true); return }
 
-        const thirdPlace = allMatchups["3P"] ?? null
-        setBracket(buildBracket(simData, r32Data, r16Data))
+        const thirdPlace = allMatchups["3P"]
+          ? { ...allMatchups["3P"], matches: withSavedForecasts(allMatchups["3P"].matches, forecasts) }
+          : null
+        setBracket(buildBracket(simData, r32Data, forecasts, r16Data))
         setThirdPlace(thirdPlace)
       } catch {
         if (!cancelled) setError(true)
@@ -51,7 +57,7 @@ export default function BracketPageClient() {
           <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 3v11.25A2.25 2.25 0 0 0 6 16.5h2.25M3.75 3h-1.5m1.5 0h16.5m0 0h1.5m-1.5 0v11.25A2.25 2.25 0 0 1 18 16.5h-2.25m-7.5 0h7.5m-7.5 0-1 3m8.5-3 1 3m0 0 .5 1.5m-.5-1.5h-9.5m0 0-.5 1.5m.75-9 3-3 2.148 2.148A12.061 12.061 0 0 1 16.5 7.605" />
         </svg>
         <p className="text-slate-500 text-sm">Bracket data not available.</p>
-        <p className="text-slate-700 text-xs">Run the nightly pipeline to generate simulation results.</p>
+        <p className="text-slate-700 text-xs">The archived simulation data could not be loaded.</p>
       </div>
     )
   }

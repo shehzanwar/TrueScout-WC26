@@ -26,6 +26,16 @@ function nameColor(team: BracketTeam): string {
 // When isWinner=true the row shows a green "Advanced" badge instead of the bar.
 // ---------------------------------------------------------------------------
 
+// The forecast saved before kickoff, on finished matches.
+function SavedPct({ team }: { team: BracketTeam }) {
+  if (team.preMatchProb === undefined) return null
+  return (
+    <span className="text-[10px] tabular-nums text-slate-400 shrink-0" title="Forecast saved before kickoff">
+      {Math.round(team.preMatchProb * 100)}%
+    </span>
+  )
+}
+
 function TeamRow({
   team,
   delay,
@@ -50,9 +60,10 @@ function TeamRow({
           <span className="flex-1 text-[11px] font-semibold leading-tight truncate text-slate-100">
             {team.name}
           </span>
-          <span className="text-[9px] font-medium text-emerald-400 uppercase tracking-wide shrink-0">
-            ✓ Advanced
+          <span className="text-[10px] font-medium text-emerald-400 shrink-0" title="Advanced" aria-label="Advanced">
+            ✓
           </span>
+          <SavedPct team={team} />
         </div>
       </div>
     )
@@ -68,6 +79,7 @@ function TeamRow({
           <span className="flex-1 text-[11px] font-medium leading-tight truncate text-slate-500">
             {team.name}
           </span>
+          <SavedPct team={team} />
         </div>
       </div>
     )
@@ -133,10 +145,17 @@ export default function BracketSlot({
       ].join(" ")}
     >
       {/* Score chip for completed matches */}
-      {done && slot.score && (
+      {done && (slot.score || slot.top.preMatchProb === undefined) && (
         <div className="px-2.5 pt-1 pb-0 flex items-center gap-1">
-          <span className="text-[9px] text-emerald-600 uppercase tracking-widest">FT</span>
-          <span className="text-[10px] font-bold tabular-nums text-slate-300">{slot.score}</span>
+          {slot.score && (
+            <>
+              <span className="text-[9px] text-emerald-600 uppercase tracking-widest">FT</span>
+              <span className="text-[10px] font-bold tabular-nums text-slate-300">{slot.score}</span>
+            </>
+          )}
+          {slot.top.preMatchProb === undefined && (
+            <span className="ml-auto text-[9px] italic text-slate-500">no saved forecast</span>
+          )}
         </div>
       )}
 

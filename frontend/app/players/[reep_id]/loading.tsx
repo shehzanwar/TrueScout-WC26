@@ -33,19 +33,6 @@ export default function Loading() {
           <div className="h-56 bg-slate-800/30 rounded-lg animate-pulse" />
         </div>
       </div>
-
-      {/* Tactical Analysis */}
-      <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-3">
-        <div className="h-4 w-32 bg-slate-800 rounded animate-pulse" />
-        {[80, 95, 88, 72, 60].map((w, i) => (
-          <div
-            key={i}
-            className="h-3 bg-slate-800 rounded animate-pulse"
-            style={{ width: `${w}%` }}
-          />
-        ))}
-        <div className="h-10 bg-slate-800 rounded-lg animate-pulse mt-2" />
-      </div>
     </div>
   )
 }

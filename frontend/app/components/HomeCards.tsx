@@ -2,8 +2,11 @@
 
 import Link from "next/link"
 import { motion } from "framer-motion"
-import { playerSlug, type SimTeam, type BrierSummary, type BrierEntry, type Matchup, type PlayerResponse, type InsightsOvernight, type BracketSlotEntry, type AwardsResponse, type AwardEntry, type GoldenBallCandidate } from "@/lib/api"
+import { playerSlug, type SimTeam, type Matchup, type PlayerResponse, type InsightsOvernight, type BracketSlotEntry, type AwardsResponse, type AwardEntry, type GoldenBallCandidate } from "@/lib/api"
 import { FlagIcon } from "@/app/components/FlagIcon"
+import { COIN_BRIER, type summariseRecord } from "@/lib/forecasts"
+
+type ForecastRecord = ReturnType<typeof summariseRecord>
 import Tooltip, { LabelWithInfo } from "@/app/components/Tooltip"
 
 // ---------------------------------------------------------------------------
@@ -187,69 +190,55 @@ function FavoritesCard({
 }
 
 // ---------------------------------------------------------------------------
-// Prediction Accuracy (Brier)
+// Record of forecasts saved before kickoff
 // ---------------------------------------------------------------------------
 
-function CalibrationCard({ summary, entries }: { summary: BrierSummary; entries: BrierEntry[] }) {
-  const skillPct  = summary.brier_skill_vs_coin != null ? `${(summary.brier_skill_vs_coin * 100).toFixed(1)}%` : "—"
-  const brierModel = summary.avg_brier_model != null ? summary.avg_brier_model.toFixed(2) : "—"
-  const skillPos  = summary.brier_skill_vs_coin != null && summary.brier_skill_vs_coin > 0
+function RecordCard({ record }: { record: ForecastRecord }) {
+  const { model, market, total, saved } = record
+  const recent = [...saved].sort((a, b) => b.kickoff.localeCompare(a.kickoff)).slice(0, 3)
 
   return (
-    <SectionCard title="Prediction Accuracy" subtitle="Did our model pick the winners?" variant="inset">
-      {summary.n_matches === 0 ? (
-        <p className="text-sm text-slate-500 italic">No completed knockout matches graded yet. Check back after the first round.</p>
+    <SectionCard title="Track Record" subtitle="Forecast before the matches were played" variant="inset">
+      {model.n === 0 ? (
+        <p className="text-sm text-slate-500 italic">No saved forecasts available.</p>
       ) : (
         <>
           <div className="grid grid-cols-3 gap-3 py-1">
-            <StatPill value={String(summary.n_matches)} label="Graded" />
+            <StatPill value={`${model.n}/${total}`} label="Matches" />
             <StatPill
-              value={brierModel}
+              value={model.brier.toFixed(3)}
               label="Brier Score"
               accent
-              tip="Measures how accurate our probability predictions were. 0.0 = perfect, 0.25 = random guessing, 1.0 = always wrong. Lower is better."
+              tip="Squared error of the probability saved before kickoff. 0 is perfect, 0.25 is a coin flip. Lower is better."
             />
-            <StatPill
-              value={skillPct}
-              label="Skill Edge"
-              accent={skillPos}
-              tip="How much better (or worse) our model is versus a 50/50 coin flip. Positive means the model is outperforming random chance."
-            />
+            <StatPill value={`${model.favouritesRight}/${model.n}`} label="Favourites won" />
           </div>
-          <p className="text-[11px] text-slate-600 text-center pb-1">lower score = more accurate · 0.25 = coin flip</p>
-          {summary.brier_skill_vs_coin != null && (
-            <div>
-              <div className="flex justify-between text-xs text-slate-500 mb-1">
-                <span>vs coin-flip</span>
-                <span className={skillPos ? "text-emerald-400" : "text-rose-400"}>
-                  {skillPos ? "▲ better" : "▼ worse"}
-                </span>
-              </div>
-              <div className="h-1.5 bg-slate-800 rounded-full overflow-hidden">
-                <div
-                  className={`h-full rounded-full ${skillPos ? "bg-emerald-500" : "bg-rose-500"}`}
-                  style={{ width: `${Math.min(Math.abs(summary.brier_skill_vs_coin) * 200, 100)}%` }}
-                />
-              </div>
-            </div>
-          )}
-          {entries.length > 0 && (
-            <div className="border-t border-slate-800 pt-3 space-y-1.5">
-              <p className="text-xs text-slate-500 uppercase tracking-wide">Recent results</p>
-              {[...entries].reverse().slice(0, 3).map((e) => (
-                <div key={e.event_id} className="flex items-center justify-between text-xs">
+          <p className="text-[11px] text-slate-600 text-center pb-1">
+            coin flip {COIN_BRIER.toFixed(3)}
+            {market.n > 0 && ` · market ${market.brier.toFixed(3)} on ${market.n} matches`}
+          </p>
+          <div className="border-t border-slate-800 pt-3 space-y-1.5">
+            <p className="text-xs text-slate-500 uppercase tracking-wide">Last matches</p>
+            {recent.map((r) => {
+              const homeFav = r.probability >= 0.5
+              const favourite = homeFav ? r.home_team : r.away_team
+              return (
+                <div key={r.event_id} className="flex items-center justify-between gap-2 text-xs">
                   <span className="text-slate-400">
-                    {e.home_team} <span className="text-slate-600">vs</span> {e.away_team}
+                    {r.home_team} <span className="text-slate-600">vs</span> {r.away_team}
                   </span>
-                  <span className="text-slate-500 font-mono">
-                    Brier: {e.brier_model?.toFixed(3) ?? "—"}
+                  <span className={favourite === r.result ? "text-emerald-400" : "text-rose-400"}>
+                    {favourite} {Math.round((homeFav ? r.probability : 1 - r.probability) * 100)}%
                   </span>
                 </div>
-              ))}
-            </div>
-          )}
+              )
+            })}
+          </div>
         </>
       )}
+      <Link href="/findings" className="text-xs text-emerald-500 hover:text-emerald-400 transition-colors">
+        Full findings →
+      </Link>
     </SectionCard>
   )
 }
@@ -400,7 +389,7 @@ function InsightCard({ match }: { match: Matchup | null }) {
 
 function TopPerformersCard({ players }: { players: PlayerResponse[] }) {
   return (
-    <SectionCard title="Top Performers" subtitle="Highest-rated players at this World Cup" variant="inset" className="lg:col-span-2">
+    <SectionCard title="Top Performers" subtitle="Highest-rated players with at least 270 minutes at this World Cup" variant="inset" className="lg:col-span-2">
       {players.length === 0 ? (
         <p className="text-sm text-slate-500 italic">No player data available yet.</p>
       ) : (
@@ -595,21 +584,28 @@ function TournamentStatsCard({ stats }: { stats: TournamentStats }) {
 // Awards Card
 // ---------------------------------------------------------------------------
 
-function AwardRow({ label, entry, unit }: { label: string; entry: AwardEntry | undefined; unit: string }) {
+function splitDetail(entry: AwardEntry): [string | number, string] {
+  const match = entry.detail?.match(/^(\d+) (.+)$/)
+  return match ? [match[1], match[2]] : [entry.value, "saves"]
+}
+
+function AwardRow({ label, entry, unit }: { label: string; entry: AwardEntry | undefined; unit?: string }) {
   if (!entry) return null
+  // Without a unit, show `detail`: the Glove's `value` is saves, not clean sheets.
+  const [value, shownUnit] = unit ? [entry.value, unit] : splitDetail(entry)
   return (
-    <div className="flex items-center gap-3 py-1.5">
-      <span className="w-32 shrink-0 text-[11px] font-semibold text-slate-400 uppercase tracking-wide">{label}</span>
+    <div className="flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-1 py-1.5">
+      <span className="w-full sm:w-32 shrink-0 text-[11px] font-semibold text-slate-400 uppercase tracking-wide">{label}</span>
       <FlagIcon name={entry.national_team} size={14} />
       <Link
-        href={`/players/${entry.reep_id}/${entry.slug}`}
+        href={`/players/${entry.slug}`}
         className="flex-1 min-w-0 text-sm text-slate-200 hover:text-emerald-400 transition-colors truncate"
       >
         {entry.name}
       </Link>
       <span className="shrink-0 text-sm font-bold tabular-nums text-amber-400">
-        {entry.value}
-        <span className="font-normal text-[10px] ml-0.5 opacity-75"> {unit}</span>
+        {value}
+        <span className="font-normal text-[10px] ml-0.5 opacity-75"> {shownUnit}</span>
       </span>
     </div>
   )
@@ -631,7 +627,7 @@ function AwardsCard({ awards }: { awards: AwardsResponse }) {
           <AwardRow label="🥈 Silver Boot" entry={awards.silver_boot} unit="goals" />
           <AwardRow label="🥉 Bronze Boot" entry={awards.bronze_boot} unit="goals" />
           {awards.golden_glove && (
-            <AwardRow label="🧤 Golden Glove" entry={awards.golden_glove} unit="clean sheets" />
+            <AwardRow label="🧤 Golden Glove" entry={awards.golden_glove} />
           )}
         </div>
         {/* Golden Ball */}
@@ -644,7 +640,7 @@ function AwardsCard({ awards }: { awards: AwardsResponse }) {
               <div className="flex items-center gap-2 rounded-lg bg-amber-950/40 border border-amber-800/30 px-3 py-2">
                 <FlagIcon name={winner.national_team} size={14} />
                 <Link
-                  href={`/players/${winner.reep_id}/${winner.slug}`}
+                  href={`/players/${winner.slug}`}
                   className="flex-1 min-w-0 text-xs font-semibold text-amber-300 hover:text-amber-200 transition-colors truncate"
                 >
                   {winner.name}
@@ -662,7 +658,7 @@ function AwardsCard({ awards }: { awards: AwardsResponse }) {
                         <span className="w-4 text-right text-[10px] font-mono text-slate-600 tabular-nums shrink-0">{i + 1}</span>
                         <FlagIcon name={c.national_team} size={13} />
                         <Link
-                          href={`/players/${c.reep_id}/${c.slug}`}
+                          href={`/players/${c.slug}`}
                           className="flex-1 min-w-0 text-xs text-slate-400 hover:text-emerald-400 transition-colors truncate"
                         >
                           {c.name}
@@ -683,7 +679,7 @@ function AwardsCard({ awards }: { awards: AwardsResponse }) {
                   <span className="w-4 text-right text-[10px] font-mono text-slate-600 tabular-nums shrink-0">{i + 1}</span>
                   <FlagIcon name={c.national_team} size={13} />
                   <Link
-                    href={`/players/${c.reep_id}/${c.slug}`}
+                    href={`/players/${c.slug}`}
                     className="flex-1 min-w-0 text-xs text-slate-200 hover:text-emerald-400 transition-colors truncate"
                   >
                     {c.name}
@@ -772,8 +768,7 @@ function BracketPreviewCard({ slots }: { slots: BracketSlotEntry[] }) {
 
 export default function HomeCards({
   champions,
-  brierSummary,
-  brierEntries,
+  record,
   matchOfTheDay,
   insightMatch,
   topPlayers,
@@ -784,8 +779,7 @@ export default function HomeCards({
   finalMatch = null,
 }: {
   champions: SimTeam[]
-  brierSummary: BrierSummary
-  brierEntries: BrierEntry[]
+  record: ForecastRecord
   matchOfTheDay: Matchup | null
   insightMatch: Matchup | null
   topPlayers: PlayerResponse[]
@@ -809,12 +803,12 @@ export default function HomeCards({
           <>
             <ChampionHeroCard champion={champion} finalMatch={finalMatch} />
             {awards && <AwardsCard awards={awards} />}
-            <CalibrationCard summary={brierSummary} entries={brierEntries} />
+            <RecordCard record={record} />
           </>
         ) : (
           <>
             <FavoritesCard champions={champions} overnight={overnight} />
-            <CalibrationCard summary={brierSummary} entries={brierEntries} />
+            <RecordCard record={record} />
             {matchOfTheDay && <MatchOfTheDayCard match={matchOfTheDay} />}
             <InsightCard match={insightMatch} />
             {overnight && overnight.length > 0 && <OvernightDeltasCard overnight={overnight} />}

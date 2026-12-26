@@ -17,7 +17,7 @@
 | **Database** | DuckDB (in-process OLAP) over Parquet cache files | Single file-based store. **PostgreSQL deferred** — unneeded for a single-user batch app. |
 | **Ingestion** | `understatapi` (club xG/xA priors) · `soccerdata` (Club Elo) · `curl_cffi` (Sofascore) · `httpx`/`requests` (ESPN) | FBref removed Jan 2026 (Opta data blackout) |
 | **Orchestration** | Nightly scheduled job (Windows Task Scheduler / cron / APScheduler) | Runs ETL → re-model → re-sim → Brier log. |
-| **LLM** | OpenRouter API · primary: `poolside/laguna-m.1:free` (set via `OPENROUTER_MODEL` Vercel env) · fallback chain: Gemma 4 31B → Nemotron 3 Super 120B → Llama 3.3 70B | On-demand via Next.js API route (`/api/narratives/[reep_id]`). Planned PR7: nightly pre-gen (`generate_narratives.py`) with templated anti-hallucination pattern — Python emits structured fact bullets, LLM only rephrases. Vercel `maxDuration = 60` required; Laguna M.1 is reasoning-tuned so TTFT exceeds default 10s Hobby cap. |
+| **LLM** | Used during the tournament only | The public site no longer calls any AI service; player pages show the saved reports in `frontend/public/data/narratives/`. The Python generator (`generate_narratives.py`) and FastAPI route remain as history. |
 | **Hosting** | FastAPI on Render/Railway/Fly (or self-host) · Next.js on Vercel | DuckDB is file-based → backend stays on a single host. |
 
 ---
@@ -52,7 +52,12 @@ simulations (run_date, round, team_id → teams.id, advance_prob, title_prob)
 - `club_priors` (the Bayesian prior) and `player_match_stats` (the WC likelihood) both feed
   `player_ratings`.
 - `archetypes` scopes percentile/Z-score calculations so a defender isn't judged on attacking output.
-- `simulations` is rewritten each nightly run; `brier_log` is append-only for tracking over time.
+- `simulations` is rewritten each nightly run; `brier_log` gets one row per match per run
+  date, recalculated with the latest ratings each time.
+
+> **Note:** forecasts were stored before each match, in `matchups.json`. `brier_log` holds something else: each
+> run puts every completed match through the model again with the latest ratings. The original forecasts
+> are scored in [`README.md`](README.md#-how-accurate-was-it).
 
 **Static override / supplementary files** (not DuckDB tables — flat JSON under `data/static/`,
 applied during ETL or read directly by the frontend):

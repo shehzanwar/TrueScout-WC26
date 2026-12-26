@@ -13,30 +13,6 @@ import {
 } from "recharts"
 import type { BrierEntry } from "@/lib/api"
 
-// ---------------------------------------------------------------------------
-// Round ordering for sorting matches chronologically
-// ---------------------------------------------------------------------------
-
-const ROUND_ORDER: Record<string, number> = {
-  "Round of 32": 0,
-  "Round of 16": 1,
-  "Quarterfinal": 2,
-  "Semifinal": 3,
-  "Final": 4,
-}
-
-function roundOrder(r: string): number {
-  for (const [key, v] of Object.entries(ROUND_ORDER)) {
-    if (r.toLowerCase().includes(key.toLowerCase().split(" ").slice(-1)[0].toLowerCase())) return v
-  }
-  if (r.includes("32")) return 0
-  if (r.includes("16")) return 1
-  if (/quarter/i.test(r)) return 2
-  if (/semi/i.test(r)) return 3
-  if (/final/i.test(r)) return 4
-  return 99
-}
-
 interface TimelinePoint {
   idx: number
   label: string
@@ -47,15 +23,14 @@ interface TimelinePoint {
 }
 
 function buildTimeline(entries: BrierEntry[]): TimelinePoint[] {
-  const sorted = [...entries].sort((a, b) => roundOrder(a.round) - roundOrder(b.round))
-
   let sumModel = 0
   let sumMarket = 0
   let countModel = 0
   let countMarket = 0
   const points: TimelinePoint[] = []
 
-  for (const e of sorted) {
+  // Entries arrive in kickoff order.
+  for (const e of entries) {
     if (e.brier_model === null) continue
     sumModel += e.brier_model
     countModel++
@@ -97,11 +72,11 @@ function TimelineTooltip({ active, payload }: { active?: boolean; payload?: Tool
       <p className="font-semibold text-slate-200">{d.label}</p>
       <p className="text-slate-500">{d.round} · Match #{d.idx}</p>
       <div className="pt-0.5 space-y-0.5">
-        <p className="text-sky-400">Model avg: {(d.model * 100).toFixed(2)}</p>
+        <p className="text-sky-400">Model avg: {d.model.toFixed(3)}</p>
         {d.market !== null && (
-          <p className="text-amber-400">Market avg: {(d.market * 100).toFixed(2)}</p>
+          <p className="text-amber-400">Market avg: {d.market.toFixed(3)}</p>
         )}
-        <p className="text-slate-600">Coin flip: 25.00</p>
+        <p className="text-slate-600">Coin flip: 0.250</p>
       </div>
     </div>
   )
@@ -117,7 +92,7 @@ export default function BrierTimeline({ entries }: { entries: BrierEntry[] }) {
   if (points.length < 2) {
     return (
       <div className="bg-slate-900 border border-slate-800 rounded-xl p-5">
-        <p className="text-sm font-semibold text-slate-100 mb-1">Accuracy Trend</p>
+        <p className="text-sm font-semibold text-slate-100 mb-1">Brier score trend</p>
         <div className="h-32 flex items-center justify-center text-slate-700 text-sm">
           Not enough graded matches yet
         </div>
@@ -128,7 +103,7 @@ export default function BrierTimeline({ entries }: { entries: BrierEntry[] }) {
   return (
     <div className="bg-slate-900 border border-slate-800 rounded-xl p-5">
       <div className="mb-4">
-        <p className="text-sm font-semibold text-slate-100">Accuracy Trend</p>
+        <p className="text-sm font-semibold text-slate-100">Brier score trend</p>
         <p className="text-xs text-slate-500 mt-0.5">
           Cumulative average Brier score as matches are graded — lower is better · coin flip baseline = 0.25
         </p>
@@ -144,7 +119,7 @@ export default function BrierTimeline({ entries }: { entries: BrierEntry[] }) {
             label={{ value: "Match #", position: "insideBottom", offset: -10, style: { fill: "#475569", fontSize: 10 } }}
           />
           <YAxis
-            domain={[0, 0.3]}
+            domain={[0, (max: number) => Math.max(0.3, Math.ceil(max * 20) / 20)]}
             tickFormatter={(v: number) => v.toFixed(2)}
             tick={{ fill: "#64748b", fontSize: 10 }}
             label={{ value: "Brier score", angle: -90, position: "insideLeft", offset: 16, style: { fill: "#475569", fontSize: 10 } }}

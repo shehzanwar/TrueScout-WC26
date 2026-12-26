@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import { getBrier } from "@/lib/server-data"
+import { getPublishedForecasts } from "@/lib/server-data"
+import { summariseRecord } from "@/lib/forecasts"
 
 export const metadata: Metadata = {
   title: "About",
@@ -96,9 +97,9 @@ function LimitationItem({ title, children }: { title: string; children: React.Re
 // ---------------------------------------------------------------------------
 
 export default async function AboutPage() {
-  const brier = await getBrier().catch(() => null)
-  const nMatches = brier?.summary.n_matches ?? 0
-  const nCorrect = brier?.summary.n_correct ?? 0
+  const { model, market } = summariseRecord(await getPublishedForecasts().catch(() => []))
+  const nMatches = model.n
+  const nCorrect = model.favouritesRight
 
   return (
     <div className="max-w-2xl mx-auto space-y-8">
@@ -106,9 +107,9 @@ export default async function AboutPage() {
       {/* Header */}
       <div>
         <p className="text-sm text-slate-300 leading-relaxed mb-3 border-l-2 border-emerald-500/40 pl-3">
-          TrueScout is a statistical intelligence layer for the 2026 FIFA World Cup —
+          TrueScout was a statistical intelligence layer for the 2026 FIFA World Cup —
           combining two years of club data with live tournament performance to rate every
-          player and forecast the knockout bracket, updated nightly.
+          player and forecast the knockout bracket. The tournament is over and this site is an archive.
         </p>
         <h1 className="text-2xl font-bold text-slate-100">How TrueScout Works</h1>
         <p className="mt-1 text-sm text-slate-500">
@@ -122,10 +123,10 @@ export default async function AboutPage() {
         <Card>
           <SectionHeader n={1} title="What TrueScout is" />
           <Prose>
-            TrueScout is a statistical intelligence layer on top of the 2026 FIFA World Cup.
-            It combines two years of club-season data with live tournament performance to
+            TrueScout was a statistical intelligence layer on top of the 2026 FIFA World Cup.
+            It combined two years of club-season data with live tournament performance to
             produce a single, honest number for every player — and a bracket forecast that
-            updates every night as results come in.
+            updated every night as results came in.
           </Prose>
           <Prose>
             The goal is not to predict the future with certainty. It is to tell you <Em>where
@@ -137,7 +138,7 @@ export default async function AboutPage() {
         <Card>
           <SectionHeader n={2} title="Data sources" />
           <Prose>
-            Four external sources feed the nightly pipeline, each covering a different layer
+            Four external sources fed the nightly pipeline, each covering a different layer
             of the picture:
           </Prose>
           <div className="space-y-3 pt-1">
@@ -297,7 +298,7 @@ export default async function AboutPage() {
             The &ldquo;Player Style&rdquo; label on each profile reflects which archetype cluster a
             player belongs to within their position group. The &ldquo;Similar Players&rdquo; section
             surfaces the highest-rated players in the same cluster.{" "}
-            <Link href="/players/messi-reep_pbd9a559b" className="text-emerald-500 hover:text-emerald-400 transition-colors">
+            <Link href="/players/lionel-messi" className="text-emerald-500 hover:text-emerald-400 transition-colors">
               See an example on Messi&apos;s profile →
             </Link>
           </Prose>
@@ -330,23 +331,26 @@ export default async function AboutPage() {
         <Card>
           <SectionHeader n={8} title="How we grade our predictions" />
           <Prose>
-            After every completed match, we score our pre-match forecast using the{" "}
+            Forecasts are scored with the{" "}
             <Em>Brier score</Em> — a standard accuracy metric where 0.00 is a perfect
             prediction and 0.25 is a coin flip. The lower, the better.
           </Prose>
           <Prose>
-            We publish this openly on the{" "}
+            TrueScout forecast these matches before they were played. The{" "}
             <Link href="/brier" className="text-emerald-500 hover:text-emerald-400 transition-colors">
               Track Record
             </Link>{" "}
-            page alongside the bookmakers&apos; implied probabilities, so you can see in real
-            time whether the model is ahead of, behind, or in line with professional markets.
+            and{" "}
+            <Link href="/findings" className="text-emerald-500 hover:text-emerald-400 transition-colors">
+              Findings
+            </Link>{" "}
+            pages score those forecasts against the bookmakers&apos; odds.
           </Prose>
           <Callout>
-            We also track <Em>directional accuracy</Em> — how often our predicted favourite
-            actually wins. This is the number most people find intuitive:{" "}
+            We also track <Em>directional accuracy</Em>: how often the predicted favourite
+            advanced. This is the number most people find intuitive:{" "}
             {nMatches > 0
-              ? <>of <Em>{nMatches}</Em> graded matches, the model correctly identified the winner <Em>{nCorrect}</Em> times.</>
+              ? <>of <Em>{nMatches}</Em> matches with a forecast saved before kickoff, the model&apos;s favourite advanced <Em>{nCorrect}</Em> times{market.n === nMatches && <> and the bookmakers&apos; favourite <Em>{market.favouritesRight}</Em> times</>}.</>
               : <>once knockout matches are graded, we track how often the predicted favourite wins.</>
             }{" "}
             We show both because Brier score rewards getting the probability right, while
@@ -377,7 +381,7 @@ export default async function AboutPage() {
             <LimitationItem title="No real-time injury or team-news feed">
               The model reflects the declared squad at last night&apos;s data pull. A player
               withdrawing the morning of a match will not affect the simulation until the
-              next nightly update.
+              next nightly update while the tournament was running.
             </LimitationItem>
             <LimitationItem title="Penalty shootouts use a conservative prior">
               When a knockout match reaches extra time, the model gives the stronger
@@ -407,7 +411,7 @@ export default async function AboutPage() {
         <p className="text-xs text-slate-700">
           TrueScout <span className="text-slate-800">·</span>{" "}
           <span className="font-mono">v0.2</span>{" "}
-          <span className="text-slate-800">·</span> WC 2026 · Updated nightly at 02:00 UTC
+          <span className="text-slate-800">·</span> WC 2026 · Archived after the final
         </p>
         <div className="flex items-center gap-4">
           <Link href="/players" className="text-xs text-slate-500 hover:text-slate-300 transition-colors">

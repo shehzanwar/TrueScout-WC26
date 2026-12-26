@@ -102,7 +102,7 @@ export default function ValuePickScoreboard({ entries }: { entries: BrierEntry[]
           Value Pick Scoreboard
         </p>
         <p className="text-xs text-slate-500 mt-0.5">
-          Matches where model and market diverged by ≥10pp — model's actual pick shown
+          Matches where the model&apos;s forecast and the market differed by ≥10pp before kickoff
         </p>
 
         {picks.length > 0 && (
@@ -135,7 +135,7 @@ export default function ValuePickScoreboard({ entries }: { entries: BrierEntry[]
       {/* Body */}
       {picks.length === 0 ? (
         <div className="px-5 py-8 text-center text-xs text-slate-600">
-          No significant edges called yet — threshold is |model − market| ≥ 10pp.
+          No gaps of 10pp or more.
         </div>
       ) : (
         <div className="overflow-x-auto">

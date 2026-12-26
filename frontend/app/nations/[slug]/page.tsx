@@ -13,6 +13,8 @@ import FifaBadge from "@/app/players/FifaBadge"
 // Static params — one route per R32 nation
 // ---------------------------------------------------------------------------
 
+export const dynamicParams = false
+
 export async function generateStaticParams() {
   const slugs = await getNationSlugs()
   return slugs.map((slug) => ({ slug }))
@@ -99,6 +101,9 @@ function teamOutlook(nation: NationDetail): string {
 
   if (eliminated) {
     return `${name} reached the ${roundLabel}, winning ${wins} match${wins !== 1 ? "es" : ""} before their campaign ended. The model's squad ratings reflect a genuinely competitive side — exits at this stage often come down to small margins rather than large quality gaps.`
+  }
+  if (title_prob >= 1) {
+    return `${name} won the tournament, with ${wins} knockout match win${wins !== 1 ? "s" : ""}.`
   }
   if (title_prob >= 0.20) {
     return `At ${pct}, ${name} are the clearest favourite remaining in the draw. The model's confidence reflects squad depth that holds up across multiple positions. Anything short of a final would mark a significant underperformance relative to these pre-match signals.`
@@ -293,10 +298,10 @@ export default async function NationPage({
           {/* Right: title probability — the one big number */}
           <div className="text-right shrink-0">
             <div className={`text-5xl font-black tabular-nums leading-none ${eliminated ? "text-slate-500" : "text-emerald-400"}`}>
-              {eliminated ? "—" : titlePctStr}
+              {eliminated ? "—" : title_prob >= 1 ? "🏆" : titlePctStr}
             </div>
             <div className="text-[10px] font-semibold uppercase tracking-widest text-slate-600 mt-1">
-              {eliminated ? "eliminated" : "to win"}
+              {eliminated ? "eliminated" : title_prob >= 1 ? "champions" : "to win"}
             </div>
           </div>
         </div>
@@ -326,7 +331,7 @@ export default async function NationPage({
           )}
 
           {/* Model probability trace */}
-          {nation.sim_rounds.length > 0 && !eliminated && (
+          {nation.sim_rounds.length > 0 && !eliminated && nation.title_prob < 1 && (
             <div className="mt-6">
               <h2 className="text-[10px] font-semibold uppercase tracking-widest text-slate-600 mb-3 pb-1.5 border-b border-slate-800">
                 Advance probability

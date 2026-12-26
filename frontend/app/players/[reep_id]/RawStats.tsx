@@ -90,13 +90,13 @@ export default function RawStats({ player }: { player: PlayerResponse }) {
 
   return (
     <div className="space-y-4">
-      {/* ── World Cup so far ─────────────────────────────────────────── */}
+      {/* ── World Cup 2026 ─────────────────────────────────────────── */}
       {hasWC && (
         <div className="bg-slate-900 border border-slate-800 rounded-xl p-5">
           <div className="flex items-center justify-between mb-4">
             <div>
               <h2 className="text-sm font-semibold text-slate-100 uppercase tracking-wider">
-                World Cup so far
+                World Cup 2026
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
                 {player.wc_matches != null

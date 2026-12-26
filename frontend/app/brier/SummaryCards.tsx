@@ -9,7 +9,7 @@ import { LabelWithInfo } from "@/app/components/Tooltip"
 // Helpers
 // ---------------------------------------------------------------------------
 
-function fmt(v: number | null, decimals = 2): string {
+function fmt(v: number | null, decimals = 3): string {
   return v === null ? "—" : v.toFixed(decimals)
 }
 
@@ -17,12 +17,6 @@ function skillPct(v: number | null): string {
   if (v === null) return "—"
   const pct = v * 100
   return (pct >= 0 ? "+" : "") + pct.toFixed(1) + "%"
-}
-
-function modelColor(model: number | null, market: number | null): string {
-  if (model === null) return "text-slate-500"
-  if (market === null) return "text-slate-300"
-  return model < market ? "text-emerald-400" : "text-rose-400"
 }
 
 function skillColor(v: number | null): string {
@@ -86,21 +80,21 @@ export default function SummaryCards({ s }: { s: BrierSummary }) {
       {/* ── 3-card visible row ───────────────────────────────────────── */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
 
-        {/* ── Prediction Accuracy (was: Brier Score) ─────────────────── */}
+        {/* ── Brier score ────────────────────────────────────────────── */}
         <Card delay={0}>
           <div className="flex items-start justify-between mb-3">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                 <LabelWithInfo
-                  label="Prediction Accuracy"
-                  tip="Lower is better. A random coin-flip scores 0.25. We aim below 0.20."
+                  label="Brier score"
+                  tip="Squared error of the forecast probability. Lower is better."
                 />
               </p>
-              <p className="text-[10px] text-slate-700 mt-0.5">lower = better · max 0.25</p>
+              <p className="text-[10px] text-slate-700 mt-0.5">0 is perfect, 0.25 is a coin flip</p>
             </div>
             {hasData && s.avg_brier_model !== null && s.avg_brier_model < s.coin_flip_brier && (
               <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 shrink-0">
-                Beating baseline
+                Better than a coin flip
               </span>
             )}
           </div>
@@ -108,7 +102,7 @@ export default function SummaryCards({ s }: { s: BrierSummary }) {
           <MetricRow
             label="Our model"
             value={fmt(s.avg_brier_model)}
-            valueClass={modelColor(s.avg_brier_model, s.avg_brier_market)}
+            valueClass="text-slate-300"
           />
           <MetricRow
             label="Bookies"
@@ -121,6 +115,9 @@ export default function SummaryCards({ s }: { s: BrierSummary }) {
             valueClass="text-slate-600"
             sub="baseline"
           />
+          <p className="text-[10px] text-slate-500 mt-2">
+            About level with the bookmakers. {s.n_matches} matches is too few to say who was better.
+          </p>
         </Card>
 
         {/* ── Edge over coin-flip (was: Brier Skill Score) ───────────── */}
@@ -128,7 +125,7 @@ export default function SummaryCards({ s }: { s: BrierSummary }) {
           <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-3">
             <LabelWithInfo
               label="Edge over coin-flip"
-              tip="How much better than random chance our predictions are. Positive means we're beating a coin-flip."
+              tip="How much lower the model's Brier score is than a coin flip's (or the bookmakers'). Positive means lower, which is better."
             />
           </p>
 
@@ -142,7 +139,7 @@ export default function SummaryCards({ s }: { s: BrierSummary }) {
           {s.brier_skill_vs_market !== null && (
             <div className="mt-2 pt-2 border-t border-slate-800 flex items-center justify-between">
               <span className="text-xs text-slate-500">vs bookies</span>
-              <span className={`text-sm font-bold tabular-nums ${skillColor(s.brier_skill_vs_market)}`}>
+              <span className="text-sm font-bold tabular-nums text-slate-300">
                 {skillPct(s.brier_skill_vs_market)}
               </span>
             </div>
@@ -219,7 +216,7 @@ export default function SummaryCards({ s }: { s: BrierSummary }) {
                   <MetricRow
                     label="Our model"
                     value={fmt(s.avg_log_loss_model)}
-                    valueClass={modelColor(s.avg_log_loss_model, s.avg_log_loss_market)}
+                    valueClass="text-slate-300"
                   />
                   <MetricRow
                     label="Bookies"

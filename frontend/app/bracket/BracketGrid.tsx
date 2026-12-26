@@ -161,6 +161,9 @@ function ThirdPlaceTeamRow({
           <span className="text-[9px] font-medium text-amber-500 uppercase tracking-wide shrink-0">
             3rd
           </span>
+          {prob !== null && (
+            <span className="text-[10px] tabular-nums text-slate-400 shrink-0">{Math.round(prob * 100)}%</span>
+          )}
         </div>
       </div>
     )
@@ -176,6 +179,9 @@ function ThirdPlaceTeamRow({
           <span className="flex-1 text-[11px] font-medium leading-tight truncate text-slate-500">
             {name}
           </span>
+          {prob !== null && (
+            <span className="text-[10px] tabular-nums text-slate-400 shrink-0">{Math.round(prob * 100)}%</span>
+          )}
         </div>
       </div>
     )
@@ -415,6 +421,9 @@ function Legend() {
         </div>
       </div>
       <ShareButton />
+      <p className="w-full text-[11px] text-slate-500">
+        Percentages on finished matches are the forecasts saved before kickoff.
+      </p>
     </div>
   )
 }

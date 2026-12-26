@@ -120,7 +120,7 @@ export default function CalibrationScatter({ entries }: { entries: BrierEntry[] 
     return (
       <div className="bg-slate-900 border border-slate-800 rounded-xl p-5">
         <p className="text-sm font-semibold text-slate-100 uppercase tracking-wider mb-1">
-          Calibration Scatter
+          Model vs market
         </p>
         <p className="text-xs text-slate-500 mb-6">
           Model probability vs market probability (for the actual winner)
@@ -136,10 +136,10 @@ export default function CalibrationScatter({ entries }: { entries: BrierEntry[] 
     <div className="bg-slate-900 border border-slate-800 rounded-xl p-5">
       <div className="mb-4">
         <p className="text-sm font-semibold text-slate-100 uppercase tracking-wider">
-          Calibration Scatter
+          Model vs market
         </p>
         <p className="text-xs text-slate-500 mt-0.5">
-          Each dot = one graded match · axes show pre-match probabilities locked in before kickoff · dots above the diagonal = model more confident than market
+          Each dot = one graded match · axes show forecasts saved before kickoff · dots above the diagonal = model more confident than market
         </p>
       </div>
 
@@ -227,7 +227,7 @@ export default function CalibrationScatter({ entries }: { entries: BrierEntry[] 
       </ResponsiveContainer>
 
       <p className="text-[10px] text-slate-700 text-center mt-1">
-        Dashed diagonal = perfect calibration (model = market). {total} matches plotted.
+        Dashed diagonal = model and market agree. {total} matches plotted.
       </p>
     </div>
   )

@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og"
+import { notFound } from "next/navigation"
 import { getPlayer } from "@/lib/server-data"
 
 export const size = { width: 1200, height: 630 }
@@ -12,10 +13,12 @@ export default async function Image({
   const { reep_id } = await params
   const player = await getPlayer(reep_id).catch(() => null)
 
-  const name     = player?.name ?? "Player"
-  const position = player?.position_detail ?? player?.position_micro ?? player?.position_macro ?? ""
-  const nat      = player?.nationality ?? ""
-  const rating   = player?.posterior_mean != null ? player.posterior_mean.toFixed(2) : "—"
+  if (!player) notFound()
+
+  const name     = player.name ?? "Player"
+  const position = player.position_detail ?? player.position_micro ?? player.position_macro ?? ""
+  const nat      = player.nationality ?? ""
+  const rating   = player.posterior_mean != null ? player.posterior_mean.toFixed(2) : "—"
   const subline  = [nat, position].filter(Boolean).join(" · ")
 
   return new ImageResponse(

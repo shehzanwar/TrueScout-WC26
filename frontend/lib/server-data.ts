@@ -17,6 +17,7 @@ import type {
   InsightsResponse,
 } from "./api"
 import { nationSlug } from "./api"
+import { withSavedForecasts, type PublishedForecast } from "./forecasts"
 
 // ---------------------------------------------------------------------------
 // Nation types
@@ -81,51 +82,20 @@ export async function getSimulations(): Promise<SimulationsResponse> {
 
 export async function getMatchups(round = "R32"): Promise<MatchupsResponse> {
   const all = readData<Record<string, MatchupsResponse>>("matchups.json")
-  let data = all[round] ?? {
+  const data = all[round] ?? {
     round_code: round,
     round_name: round,
     n_matches: 0,
     matches: [],
   }
 
-  // For completed R16 matches, the ETL currently writes model_advance_prob from
-  // the post-completion simulation (P(team reaches QF) = 1.0 for winners).
-  // Restore the pre-match BT probability from brier.json so the matchups page
-  // shows what the model actually predicted before kick-off.
-  if (round === "R16" && data.matches.some(m => m.is_completed)) {
-    const brier = readDataOrNull<BrierResponse>("brier.json")
-    if (brier?.entries?.length) {
-      const byEvent = new Map(brier.entries.map(e => [e.event_id, e]))
-      data = {
-        ...data,
-        matches: data.matches.map(m => {
-          if (!m.is_completed) return m
-          const b = byEvent.get(m.event_id)
-          if (!b || b.model_prob == null) return m
-          // model_prob = P(home wins) pre-match; market_prob same convention
-          return {
-            ...m,
-            home: {
-              ...m.home,
-              model_advance_prob: round4(b.model_prob),
-              market_advance_prob: b.market_prob != null ? round4(b.market_prob) : null,
-            },
-            away: {
-              ...m.away,
-              model_advance_prob: round4(1 - b.model_prob),
-              market_advance_prob: b.market_prob != null ? round4(1 - b.market_prob) : null,
-            },
-          }
-        }),
-      }
-    }
-  }
-
-  return data
+  // Finished matches show the forecast saved before kickoff, not the number
+  // left in the final export by the nightly re-run.
+  return { ...data, matches: withSavedForecasts(data.matches, await getPublishedForecasts()) }
 }
 
-function round4(v: number): number {
-  return Math.round(v * 10000) / 10000
+export async function getPublishedForecasts(): Promise<PublishedForecast[]> {
+  return readData<{ matches: PublishedForecast[] }>("published_forecasts.json").matches
 }
 
 export async function getBrier(): Promise<BrierResponse> {
@@ -155,6 +125,14 @@ export async function getPlayer(idOrSlug: string): Promise<PlayerResponse> {
   }
   if (!player) throw new Error(`Player not found: ${idOrSlug}`)
   return player
+}
+
+export type SavedNarrative = { narrative: string; generated_at?: string }
+
+// Reports saved during the tournament. Pass only a reep_id taken from players.json.
+export function getNarrative(reepId: string): SavedNarrative | null {
+  const report = readDataOrNull<SavedNarrative>(`narratives/${reepId}.json`)
+  return report?.narrative ? report : null
 }
 
 export async function getAllMatchups(): Promise<Record<string, MatchupsResponse>> {
@@ -235,33 +213,12 @@ export async function getProjectedQFMatchups(): Promise<MatchupsResponse | null>
   }
 }
 
-export async function getTopPlayers(
-  limit = 5,
-  minConfidence = 0.5,
-): Promise<PlayerResponse[]> {
-  const players = readData<PlayerResponse[]>("players.json")
+// Three full matches, so a strong club record alone doesn't make the list.
+const TOP_PLAYER_MINUTES = 270
 
-  // Build the set of teams still active in the tournament (title_prob > 0).
-  // Eliminates group-stage exits (e.g. Turkey) that would otherwise rank highly
-  // due to strong Bayesian priors with no R32+ minutes to update them down.
-  const sims = readDataOrNull<SimulationsResponse>("simulations.json")
-  const activeTeams = new Set<string>()
-  if (sims) {
-    for (const rnd of sims.rounds) {
-      for (const t of rnd.teams) {
-        if (t.title_prob > 0) activeTeams.add(t.team_id)
-      }
-    }
-  }
-
-  return players
-    .filter(
-      (p) =>
-        p.confidence_score >= minConfidence &&
-        (activeTeams.size === 0 ||
-          activeTeams.has(p.national_team ?? "") ||
-          activeTeams.has(p.nationality ?? "")),
-    )
+export async function getTopPlayers(limit = 5, minConfidence = 0.5): Promise<PlayerResponse[]> {
+  return readData<PlayerResponse[]>("players.json")
+    .filter((p) => p.confidence_score >= minConfidence && (p.wc_minutes ?? 0) >= TOP_PLAYER_MINUTES)
     .sort((a, b) => b.posterior_mean - a.posterior_mean)
     .slice(0, limit)
 }

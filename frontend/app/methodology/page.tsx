@@ -99,8 +99,8 @@ export default function MethodologyPage() {
       {/* ── 2. Data pipeline ─────────────────────────────────────────────── */}
       <Section id="pipeline" title="2. Data pipeline (Bronze → Silver → Gold)">
         <Prose>
-          The nightly ETL runs in three medallion layers, triggered automatically each night
-          and after each round of matches:
+          During the tournament the nightly ETL ran in three medallion layers, triggered
+          each night and after each round of matches:
         </Prose>
 
         {/* Pipeline flow diagram */}
@@ -167,7 +167,7 @@ export default function MethodologyPage() {
         </div>
         <Callout label="Deploy">
           Static JSON files in <code className="text-emerald-400">frontend/public/data/</code> are
-          committed after each nightly run and served by Vercel&apos;s CDN — no backend needed in
+          were committed after each nightly run and are served by Vercel&apos;s CDN — no backend needed in
           production.
         </Callout>
       </Section>
@@ -256,14 +256,14 @@ posterior_var  = 1 / (1/prior_var + 1/lhood_var)`}
       {/* ── 5. Monte Carlo ───────────────────────────────────────────────── */}
       <Section id="simulation" title="5. Monte Carlo bracket simulation">
         <Prose>
-          100,000 tournament iterations run nightly using a vectorised NumPy implementation.
+          100,000 tournament iterations ran nightly using a vectorised NumPy implementation.
           Each iteration samples a winner for every match using a logistic win probability:
         </Prose>
         <CodeBlock>{`P(team A wins) = 1 / (1 + 10^(−(strength_A − strength_B) / SCALE))
 
 # where:
 #   strength = mean posterior_mean of top-15 rated players
-#   SCALE    = fitted nightly by grid-search to minimise log-loss
+#   SCALE    = fitted each night by grid-search to minimise log-loss
 #              on all graded WC knockout matches`}
         </CodeBlock>
         <Prose>
@@ -295,22 +295,23 @@ posterior_var  = 1 / (1/prior_var + 1/lhood_var)`}
       {/* ── 6. Calibration ───────────────────────────────────────────────── */}
       <Section id="calibration" title="6. Validation and calibration">
         <Prose>
-          After each completed knockout match, the nightly Brier tracker grades the model:
-          it records the pre-match model probability, the bookmaker implied probability,
-          and the actual outcome. These ground-truth pairs drive the{" "}
+          After each completed knockout match, the nightly Brier tracker graded the model:
+          it recorded a model probability, the bookmaker implied probability, and the
+          actual outcome. It re-ran every completed match each night, not just the newest, so
+          the figures it showed replaced the original pre-match forecasts. These ground-truth pairs drove the{" "}
           <strong className="text-slate-200">logistic scale calibration</strong> — a nightly
-          grid search that finds the SCALE constant minimising log-loss on all graded matches.
+          grid search that found the SCALE constant minimising log-loss on all graded matches.
         </Prose>
         <Prose>
           The <Link href="/brier" className="underline underline-offset-2 hover:text-slate-300">
-          Track Record page</Link> shows every graded match with model vs. bookmaker predictions
-          and the actual result. We publish this unconditionally — if the model is wrong,
+          Track Record page</Link> shows the original forecasts, made before kickoff, next to the
+          bookmaker odds and the results. We publish this unconditionally — if the model was wrong,
           the page says so.
         </Prose>
         <Callout label="Note">
-          With N &lt; 20 graded matches the Brier score has wide confidence intervals. We defer
-          isotonic post-hoc calibration until after the Semi-Finals when the sample is large
-          enough to be statistically meaningful.
+          The final record has 31 knockout matches with a forecast saved before kickoff. That is
+          too few to say whether the model or the bookmakers were better. Isotonic post-hoc
+          calibration, planned for after the Semi-Finals, was not done.
         </Callout>
       </Section>
 
@@ -318,9 +319,8 @@ posterior_var  = 1 / (1/prior_var + 1/lhood_var)`}
       <Section id="limitations" title="7. Known limitations">
         <ul className="space-y-4">
           <Limitation title="Small knockout sample">
-            Brier score and calibration are estimated on a single tournament&apos;s worth of
-            knockout matches (~25–30 graded games at most). Confidence intervals are wide until
-            the Semi-Final week.
+            Brier score and calibration rest on a single tournament: 31 knockout matches with a
+            saved forecast. Confidence intervals are wide.
           </Limitation>
           <Limitation title="Sofascore ratings are a black box">
             The match ratings that feed the WC-form likelihood are themselves an ML model
@@ -353,7 +353,7 @@ posterior_var  = 1 / (1/prior_var + 1/lhood_var)`}
           <Limitation title="Rest / travel constants are judgment calls">
             The −0.10 per rest-day-deficit and venue-boost coefficients are manually set
             based on published research ranges, not fitted to this specific tournament.
-            We will derive them empirically once we have ≥20 graded matches.
+            Deriving them from results was planned but not done.
           </Limitation>
         </ul>
       </Section>

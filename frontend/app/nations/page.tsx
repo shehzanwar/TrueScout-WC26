@@ -31,7 +31,7 @@ export default async function NationsPage() {
       <div className="mb-8">
         <h1 className="text-2xl font-bold text-slate-100">Nations</h1>
         <p className="mt-1 text-sm text-slate-500">
-          32 teams · Round of 32 onwards · sorted by title probability
+          32 teams · Round of 32 onwards
         </p>
       </div>
 
@@ -40,7 +40,7 @@ export default async function NationsPage() {
         <div className="flex items-center gap-3 mb-4">
           <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
           <h2 className="text-xs font-semibold uppercase tracking-widest text-slate-400">
-            Still in the tournament — {active.length} teams
+            {active.length === 1 ? "Champion" : `Still in the tournament — ${active.length} teams`}
           </h2>
         </div>
 
@@ -93,7 +93,7 @@ export default async function NationsPage() {
 
       {/* ── Eliminated ──────────────────────────────────────────────── */}
       {(() => {
-        const ELIM_ORDER = ["SF", "QF", "R16", "R32"] as const
+        const ELIM_ORDER = ["F", "SF", "QF", "R16", "R32"] as const
         const buckets = ELIM_ORDER.map((round) => ({
           round,
           label: ROUND_LABELS[round] ?? round,

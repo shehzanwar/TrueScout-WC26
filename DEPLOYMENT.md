@@ -1,5 +1,11 @@
 # TrueScout — Deployment Guide
 
+> **This is the guide from the tournament, kept for reference.** The project is now an archive:
+> - The nightly update is off and the data no longer changes.
+> - The site is served under `/world-cup-2026`.
+> - There is no live AI. The chat, `/api/chat` and `/api/narratives` were removed, and the scouting reports
+>   shown are the ones saved during the tournament. The site needs no API keys.
+
 **Architecture**: Static JSON files (GitHub repo) + Next.js (Vercel) + nightly GitHub Actions pipeline.
 No Docker, no paid cloud servers.
 

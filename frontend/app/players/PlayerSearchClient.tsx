@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useRef, useCallback } from "react"
+import { withBase } from "@/lib/basePath"
 import Link from "next/link"
 import { searchPlayers, trueScoutRating, playerSlug, type PlayerSearchResult, type PlayerResponse } from "@/lib/api"
 import FifaBadge from "./FifaBadge"
@@ -143,7 +144,7 @@ function SortableTable({
               <tr
                 key={p.reep_id}
                 className="group hover:bg-slate-800/60 transition-colors cursor-pointer"
-                onClick={() => window.location.href = `/players/${playerSlug(p)}`}
+                onClick={() => window.location.href = withBase(`/players/${playerSlug(p)}`)}
               >
                 {/* Flag */}
                 <td className="px-4 py-2.5">
@@ -283,7 +284,7 @@ export default function PlayerSearchClient({ initialQ }: { initialQ: string }) {
 
   // Load top players from players_lite.json for browse mode
   useEffect(() => {
-    fetch("/data/players_lite.json", { cache: "force-cache" })
+    fetch(withBase("/data/players_lite.json"), { cache: "force-cache" })
       .then((r) => r.json())
       .then((all: PlayerResponse[]) => {
         const top = all

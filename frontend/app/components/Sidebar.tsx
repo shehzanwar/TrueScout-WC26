@@ -79,7 +79,7 @@ export default function Sidebar({ lastUpdated }: { lastUpdated?: string }) {
         </p>
         {lastUpdated && (
           <p className="text-[10px] text-slate-700">
-            Updated {formatDate(lastUpdated)}
+            Data final as of {formatDate(lastUpdated)}
           </p>
         )}
       </div>

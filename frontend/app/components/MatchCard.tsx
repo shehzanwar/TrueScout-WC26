@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useCallback } from "react"
+import { withBase } from "@/lib/basePath"
 import { motion, AnimatePresence } from "framer-motion"
 import Link from "next/link"
 import { playerSlug, trueScoutRating, type Matchup, type PlayerSearchResult, type PlayerResponse } from "@/lib/api"
@@ -201,7 +202,7 @@ export default function MatchCard({ match }: { match: Matchup }) {
     if (lineupsLoaded) return
     setLineupsLoading(true)
     try {
-      const res = await fetch("/data/players_lite.json", { cache: "force-cache" })
+      const res = await fetch(withBase("/data/players_lite.json"), { cache: "force-cache" })
       if (!res.ok) return
       const all = (await res.json()) as PlayerResponse[]
 
@@ -351,6 +352,13 @@ export default function MatchCard({ match }: { match: Matchup }) {
       )}
 
       {/* ── Probability bars ──────────────────────────── */}
+      {match.no_saved_forecast && (
+        <p className="text-[11px] text-slate-500 italic">No forecast was saved before kickoff for this match.</p>
+      )}
+      {is_completed && home.model_advance_prob != null && (
+        <p className="text-[10px] text-slate-600">Forecast saved before kickoff</p>
+      )}
+
       {(home.model_advance_prob != null || home.market_advance_prob != null) && (
         <div className="border-t border-slate-800 pt-3 space-y-2">
           <div className="flex justify-between text-[10px] text-slate-600 mb-1 px-[4.5rem]">

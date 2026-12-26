@@ -1,3 +1,5 @@
+import { withBase } from "./basePath"
+
 // ---------------------------------------------------------------------------
 // Types — mirror the shape of every static JSON file / Pydantic model exactly
 // ---------------------------------------------------------------------------
@@ -47,6 +49,8 @@ export interface MatchupTeam {
 }
 
 export interface Matchup {
+  /** Finished match with no forecast saved before kickoff. */
+  no_saved_forecast?: boolean
   event_id: string
   match_date: string
   round: string
@@ -239,12 +243,6 @@ export interface PlayerSearchResult {
   fifa?: { overall: number | null; band: string }
 }
 
-export interface NarrativeResponse {
-  narrative: string
-  voice: "data_analyst" | "traditional_scout"
-  model?: string
-}
-
 export interface InsightsFavorite {
   team: string
   title_prob: number | null
@@ -403,7 +401,7 @@ export function nationSlug(name: string): string {
 export async function searchPlayers(q: string): Promise<PlayerSearchResult[]> {
   if (q.trim().length < 2) return []
 
-  const res = await fetch("/data/players.json", { cache: "force-cache" })
+  const res = await fetch(withBase("/data/players.json"), { cache: "force-cache" })
   if (!res.ok) throw new Error("Failed to fetch player data")
   const players = (await res.json()) as PlayerResponse[]
 
@@ -426,38 +424,4 @@ export async function searchPlayers(q: string): Promise<PlayerSearchResult[]> {
       percentile_rank:   p.percentile_rank,
       fifa:              p.fifa ? { overall: p.fifa.overall, band: p.fifa.band } : undefined,
     }))
-}
-
-/**
- * Generate a confidence-gated scouting narrative via the Next.js API route,
- * which proxies to OpenRouter server-side (API key never touches the browser).
- * Timeout: 30 s — LLM calls can be slow on the free tier.
- */
-export async function generateNarrative(reep_id: string): Promise<NarrativeResponse> {
-  const controller = new AbortController()
-  let timedOut = false
-  const timer = setTimeout(() => { timedOut = true; controller.abort() }, 54_000)
-  try {
-    const res = await fetch(`/api/narratives/${encodeURIComponent(reep_id)}`, {
-      method: "POST",
-      cache: "no-store",
-      signal: controller.signal,
-    })
-    if (!res.ok) {
-      const body = await res.json().catch(() => null) as { error?: string } | null
-      throw new Error(body?.error ?? `Error ${res.status}`)
-    }
-    return res.json() as Promise<NarrativeResponse>
-  } catch (err) {
-    if (controller.signal.aborted) {
-      throw new Error(
-        timedOut
-          ? "The AI model is busy — it took too long. Try again in a moment."
-          : "Request cancelled."
-      )
-    }
-    throw err
-  } finally {
-    clearTimeout(timer)
-  }
 }

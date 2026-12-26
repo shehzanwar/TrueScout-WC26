@@ -1,8 +1,8 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import Link from "next/link"
-import { trueScoutRating, nationSlug } from "@/lib/api"
-import { getPlayer, getSimilarPlayers, getAllNations } from "@/lib/server-data"
+import { trueScoutRating } from "@/lib/api"
+import { getPlayer, getSimilarPlayers, getAllNations, getNarrative } from "@/lib/server-data"
 import PlayerRadar from "./PlayerRadar"
 import TacticalAnalysis from "./TacticalAnalysis"
 import RawStats from "./RawStats"
@@ -87,6 +87,11 @@ function Chevron() {
   )
 }
 
+// Render each profile on first request and cache it, so unknown ids return a real 404.
+export function generateStaticParams() {
+  return []
+}
+
 // ---------------------------------------------------------------------------
 // Page (Server Component)
 // ---------------------------------------------------------------------------
@@ -144,6 +149,7 @@ export default async function PlayerProfilePage({
     : null
 
   const tsRating    = trueScoutRating(player)
+  const report      = getNarrative(player.reep_id)
   const hdiLow      = player.hdi_low.toFixed(2)
   const hdiHigh     = player.hdi_high.toFixed(2)
   const clubPct     = `${Math.round(player.shrinkage_weight * 100)}%`
@@ -280,7 +286,7 @@ export default async function PlayerProfilePage({
           <RawStats player={player} />
           <MatchTimeline player={player} />
           <SimilarPlayers current={player} players={similar} />
-          <TacticalAnalysis reepId={player.reep_id} />
+          {report && <TacticalAnalysis report={report} />}
         </div>
 
       </div>

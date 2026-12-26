@@ -1,4 +1,5 @@
 import type { SimulationsResponse, MatchupsResponse, BracketSlotEntry } from "./api"
+import { savedProbability, type PublishedForecast } from "./forecasts"
 
 // ---------------------------------------------------------------------------
 // Types
@@ -10,7 +11,7 @@ export interface BracketTeam {
   titleProb: number     // P(win tournament) — secondary display
   isProjected: boolean  // false only for R32 (actual ESPN fixtures)
   slotProb?: number     // P(this team wins this specific match slot) — from joint distribution
-  preMatchProb?: number // pre-completion slotProb; preserved on R32 completed slots for chaos
+  preMatchProb?: number // finished matches only: the forecast saved before kickoff
 }
 
 export interface BracketSlotAlt {
@@ -68,6 +69,7 @@ const ROUND_LABELS: Record<string, string> = {
 export function buildBracket(
   sim: SimulationsResponse,
   r32: MatchupsResponse,
+  forecasts: PublishedForecast[],
   r16?: MatchupsResponse,
 ): BracketData | null {
   if (!r32.matches.length) return null
@@ -132,7 +134,6 @@ export function buildBracket(
     displayRound: string,
     isProjected: boolean,
     slotProb?: number,
-    preMatchProb?: number,
   ): BracketTeam {
     const nextRound = NEXT[displayRound]
     const nextEntry = nextRound ? simMap.get(name)?.get(nextRound) : undefined
@@ -143,7 +144,6 @@ export function buildBracket(
       titleProb: wEntry?.tp ?? 0,
       isProjected,
       slotProb,
-      preMatchProb,
     }
   }
 
@@ -180,14 +180,6 @@ export function buildBracket(
     if (entry.top.team === team) return entry.top.prob
     const alt = entry.alt.find(a => a.team === team)
     return alt?.prob
-  }
-
-  // preMatchProbFor: look up the pre-kickoff BT probability for completed R32 slots.
-  // The ETL enriches top.pre_match_prob when the simulation-derived prob == 1.0.
-  function preMatchProbFor(slotIdx: number, team: string): number | undefined {
-    const entry = slotMap.get(`R32:${slotIdx}`)
-    if (entry?.top.team === team) return entry.top.pre_match_prob
-    return undefined
   }
 
   // R32: actual ESPN fixture pairings (slot_idx = match index = array position).
@@ -228,14 +220,12 @@ export function buildBracket(
       score = `${winnerScore}–${loserScore}`
     }
 
-    // For completed matches: display slotProb as 1.0/0.0 but preserve the pre-kick
-    // BT probability (from match_probs table, via ETL enrichment) for chaos scoring.
-    const preMatchTop = actualWinner ? preMatchProbFor(j, topName) : undefined
+    // Completed matches carry slotProb 1.0/0.0; the saved forecast is added below.
     const topProb     = actualWinner ? 1.0 : (slotProbFor("R32", j, topName) ?? undefined)
     const botProb     = actualWinner ? 0.0 : (slotProbFor("R32", j, botName) ?? undefined)
 
     return {
-      top:         teamData(topName, "R32", false, topProb, preMatchTop),
+      top:         teamData(topName, "R32", false, topProb),
       bottom:      teamData(botName, "R32", false, botProb),
       alts:        actualWinner ? [] : (entry?.alt.filter(a => a.team !== topName && a.team !== botName) ?? []),
       isCompleted: !!actualWinner,
@@ -334,14 +324,8 @@ export function buildBracket(
       // A team confirmed via a completed R32/R16/QF result is not "projected"
       const winnerConfirmed = confirmedWinners.has(matchWinner)
       const loserConfirmed  = confirmedWinners.has(matchLoser)
-      // Save the pre-match BT probability before locking slotProb to 1.0/0.0.
-      // roundChaos uses top.preMatchProb on completed slots so the chaos meter reflects
-      // how competitive the round WAS (same pattern as R32 via preMatchProbFor).
-      const preMatchWinnerProb = isDone
-        ? slotMap.get(`${code}:${newSlotIdx}`)?.top.pre_match_prob
-        : undefined
       nextSlots.push({
-        top:    teamData(matchWinner, code, !winnerConfirmed, isDone ? 1.0 : slotProbFor(code, newSlotIdx, matchWinner), preMatchWinnerProb),
+        top:    teamData(matchWinner, code, !winnerConfirmed, isDone ? 1.0 : slotProbFor(code, newSlotIdx, matchWinner)),
         bottom: teamData(matchLoser,  code, !loserConfirmed,  isDone ? 0.0 : slotProbFor(code, newSlotIdx, matchLoser)),
         alts:   isDone ? [] : altsFromEntry,
         isCompleted: isDone || undefined,
@@ -358,6 +342,21 @@ export function buildBracket(
     prevSlots = nextSlots
     prevCode  = code
   }
+
+  // Attach the saved forecast to finished slots, then score each round with it.
+  rounds.forEach((round, i) => {
+    const slots = round.slots.map((slot) => {
+      if (!slot.isCompleted) return slot
+      const p = savedProbability(forecasts, slot.top.name, slot.bottom.name)
+      if (p === null) return slot
+      return {
+        ...slot,
+        top: { ...slot.top, preMatchProb: p },
+        bottom: { ...slot.bottom, preMatchProb: 1 - p },
+      }
+    })
+    rounds[i] = { ...round, slots, chaosScore: roundChaos(slots) }
+  })
 
   // Reorder R32, R16, and QF for correct visual bracket alignment.
   //

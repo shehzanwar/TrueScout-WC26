@@ -166,7 +166,7 @@ Full DDL in `etl/db/init_db.py`. Key tables for the pipeline:
 | `archetypes` | K-Means cluster assignment per player. Written by `etl/models/archetypes.py`. |
 | `player_ratings` | Bayesian posteriors. Written by `etl/models/bayesian_ratings.py`. |
 | `simulations` | Monte Carlo results. Fully rewritten each run. |
-| `brier_log` | Calibration log. Append-only, UNIQUE on `(event_id, run_date)`. |
+| `brier_log` | Re-run log. Every run puts all completed matches through the model again; the forecasts stored before each match are in `matchups.json`. UNIQUE on `(event_id, run_date)`; same-day re-runs replace rows. |
 | `club_priors` | 2-yr club Understat priors. Written by `etl/load/load_club_priors.py`. |
 
 ---
@@ -285,7 +285,11 @@ matches are played and new fixtures are committed.
 
 `etl/models/brier_tracker.py`
 
-Calibration comparison: TrueScout model vs betting-market odds for completed knockout matches.
+Compares the TrueScout model with betting-market odds for completed knockout matches.
+
+> **Note:** forecasts were stored before each match, in `matchups.json`. `brier_log` holds something else: each
+> run puts every completed match through the model again with the latest ratings. The original forecasts
+> are scored in [`README.md`](README.md#-how-accurate-was-it).
 
 **The 2-way knockout conversion (critical):**
 ESPN offers 3-way 90-minute odds (H/D/A). Knockout matches cannot end in a draw. Conversion:
@@ -582,14 +586,13 @@ conda activate wc26         # Python 3.11
 
 ```
 OPENROUTER_API_KEY=sk-or-...       # OpenRouter (legacy; kept for config.py compat)
-GOOGLE_AI_API_KEY=...              # Gemini native API (generate_narratives.py + Next.js route)
+GOOGLE_AI_API_KEY=...              # Gemini native API (generate_narratives.py only)
 DUCKDB_PATH=data/truescout.duckdb  # optional override; defaults to repo root
 ```
 
 `run_nightly.py` loads `.env` via `python-dotenv` at startup (soft import — no crash if not installed).
 `generate_narratives.py` also loads `.env` directly (same soft import) so it works standalone.
-`frontend/.env.local` must also contain `GOOGLE_AI_API_KEY` for local Next.js dev.
-Vercel: set `GOOGLE_AI_API_KEY` in Project Settings → Environment Variables.
+The Next.js site needs no AI key: it no longer calls an AI service and shows the saved reports.
 
 No other secrets required. ESPN and Sofascore are unauthenticated (with TLS spoofing for Sofascore).
 
