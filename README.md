@@ -45,8 +45,6 @@ TrueScout did much better than a coin flip and about as well as the bookmakers. 
 - **Bookmaker figures are converted.** ESPN lists 90-minute win, draw and loss odds. The draw is split evenly to estimate each team's chance of advancing. These are not closing odds.
 - **The model changed during the tournament**, so this is the record of the project, not of one fixed model.
 
-**Why an older version of this page said 24 of 32 and 0.202:** each night the tracker ran every completed match through the model again, not just the next one, and replaced the number it displayed. That made forecasts from before the match look as if they were made afterwards, and it scored the re-run numbers instead of the originals. The table above uses the originals. `frontend/public/data/brier.json` still holds the re-run numbers.
-
 ---
 
 ## 📖 Overview
