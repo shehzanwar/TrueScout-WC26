@@ -9,6 +9,13 @@ const nextConfig: NextConfig = {
     return [
       // Keep this app's own deployment URL working.
       { source: "/", destination: BASE_PATH, basePath: false, permanent: false },
+      // Links from when this site was at the root of its address.
+      {
+        source: "/:page(players|bracket|matchups|nations|compare|brier|about|methodology)/:rest*",
+        destination: `${BASE_PATH}/:page/:rest*`,
+        basePath: false,
+        permanent: false,
+      },
     ];
   },
 };
