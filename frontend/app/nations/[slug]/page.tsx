@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
-import Link from "next/link"
+import Link from "@/app/components/Link"
 import { getNationDetail, getNationSlugs } from "@/lib/server-data"
 import type { NationDetail, NationMatch } from "@/lib/server-data"
 import type { PlayerResponse } from "@/lib/api"

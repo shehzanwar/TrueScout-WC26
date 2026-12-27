@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import Link from "next/link"
+import Link from "@/app/components/Link"
 import { readdirSync, statSync } from "fs"
 import path from "path"
 import { getAllMatchups, getBrier, getPublishedForecasts, getTournamentAwards } from "@/lib/server-data"

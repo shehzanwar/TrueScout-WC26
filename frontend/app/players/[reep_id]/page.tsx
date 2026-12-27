@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
-import Link from "next/link"
+import Link from "@/app/components/Link"
 import { trueScoutRating } from "@/lib/api"
 import { getPlayer, getSimilarPlayers, getAllNations, getNarrative } from "@/lib/server-data"
 import PlayerRadar from "./PlayerRadar"

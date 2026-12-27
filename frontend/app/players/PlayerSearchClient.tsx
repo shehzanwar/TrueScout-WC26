@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from "react"
 import { withBase } from "@/lib/basePath"
-import Link from "next/link"
+import Link from "@/app/components/Link"
 import { searchPlayers, trueScoutRating, playerSlug, type PlayerSearchResult, type PlayerResponse } from "@/lib/api"
 import FifaBadge from "./FifaBadge"
 import { FlagIcon } from "@/app/components/FlagIcon"

@@ -1,6 +1,6 @@
 "use client"
 
-import Link from "next/link"
+import Link from "@/app/components/Link"
 import { motion } from "framer-motion"
 import { playerSlug, type SimTeam, type Matchup, type PlayerResponse, type InsightsOvernight, type BracketSlotEntry, type AwardsResponse, type AwardEntry, type GoldenBallCandidate } from "@/lib/api"
 import { FlagIcon } from "@/app/components/FlagIcon"

@@ -3,7 +3,7 @@
 import { useState, useCallback } from "react"
 import { withBase } from "@/lib/basePath"
 import { motion, AnimatePresence } from "framer-motion"
-import Link from "next/link"
+import Link from "@/app/components/Link"
 import { playerSlug, trueScoutRating, type Matchup, type PlayerSearchResult, type PlayerResponse } from "@/lib/api"
 import { FlagIcon } from "@/app/components/FlagIcon"
 

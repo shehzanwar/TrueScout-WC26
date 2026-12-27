@@ -1,4 +1,4 @@
-import Link from "next/link"
+import Link from "@/app/components/Link"
 import { playerSlug, type PlayerResponse } from "@/lib/api"
 import FifaBadge from "../FifaBadge"
 import { FlagIcon } from "@/app/components/FlagIcon"
