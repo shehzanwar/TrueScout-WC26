@@ -7,7 +7,7 @@
 
 Hierarchical Bayesian player ratings · 100,000-run Monte Carlo bracket simulation · Brier-score calibration tracking · saved AI scouting reports
 
-[![Live Demo](https://img.shields.io/badge/Live_Demo-truescout.vercel.app-000?logo=vercel&logoColor=white)](https://truescout.vercel.app)
+[![Live Demo](https://img.shields.io/badge/Live_Demo-truescout.vercel.app-000?logo=vercel&logoColor=white)](https://truescout.vercel.app/world-cup-2026)
 [![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js&logoColor=white)](https://nextjs.org)
 [![Python](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white)](https://python.org)
 [![Vercel](https://img.shields.io/badge/Deployed_on-Vercel-000)](https://vercel.com)
@@ -58,7 +58,7 @@ TrueScout did much better than a coin flip and about as well as the bookmakers. 
 
 During the tournament, a nightly pipeline pulled results, refreshed the ratings, re-ran the simulation and exported the data. Sofascore blocks cloud servers, so its data was added from a local machine. The schedule is now off.
 
-> **Live site:** [truescout.vercel.app](https://truescout.vercel.app)
+> **Live site:** [truescout.vercel.app/world-cup-2026](https://truescout.vercel.app/world-cup-2026)
 > **Repository:** [github.com/shehzanwar/TrueScout-WC26](https://github.com/shehzanwar/TrueScout-WC26)
 
 ---
@@ -116,7 +116,7 @@ TrueScout-WC26/
 │   ├── audits/               # Data-quality audit scripts
 │   └── utils/                # Team-name aliases + shared helpers
 ├── data/                     # DuckDB file + Parquet (bronze/silver/gold) + static/ JSON
-├── .github/workflows/        # nightly.yml — ETL + export (schedule off); deploy.yml — Vercel deploy
+├── .github/workflows/        # nightly.yml — ETL + export (schedule off)
 ├── main.py                   # FastAPI application entry point
 ├── run_nightly.py            # 9-step nightly orchestrator
 ├── config.py                 # Pydantic settings (env-driven)
@@ -316,6 +316,6 @@ This is a personal portfolio project, but suggestions and issue reports are welc
 
 Built as an analytics portfolio piece for the 2026 FIFA World Cup. Thanks to the maintainers of `understatapi`, `soccerdata`, and `curl_cffi`, and to the open football-analytics community whose public work made the league-strength translation possible.
 
-**[🌐 Live Dashboard](https://truescout.vercel.app)** · **[📦 Source Code](https://github.com/shehzanwar/TrueScout-WC26)**
+**[🌐 Live Dashboard](https://truescout.vercel.app/world-cup-2026)** · **[📦 Source Code](https://github.com/shehzanwar/TrueScout-WC26)**
 
 *Probabilities are statistical estimates — not betting advice.*
