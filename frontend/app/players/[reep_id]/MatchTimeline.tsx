@@ -8,13 +8,16 @@ import { FlagIcon } from "@/app/components/FlagIcon"
 // Colour helpers
 // ---------------------------------------------------------------------------
 
-function ratingBorder(r: number): string {
+// Short appearances have no Sofascore rating.
+function ratingBorder(r: number | null): string {
+  if (r === null) return "border-slate-700 bg-slate-800/40"
   if (r >= 7.0) return "border-emerald-500/40 bg-emerald-500/5"
   if (r >= 6.0) return "border-amber-500/40 bg-amber-500/5"
   return "border-slate-700 bg-slate-800/40"
 }
 
-function ratingText(r: number): string {
+function ratingText(r: number | null): string {
+  if (r === null) return "text-slate-500 font-normal"
   if (r >= 7.0) return "text-emerald-400"
   if (r >= 6.0) return "text-amber-400"
   return "text-rose-400"
@@ -36,7 +39,7 @@ function MatchChip({ entry, i }: { entry: MatchLogEntry; i: number }) {
       <div className="flex items-center justify-between">
         <FlagIcon name={entry.opponent} size={18} />
         <span className={`text-sm font-bold tabular-nums ${ratingText(entry.rating)}`}>
-          {entry.rating.toFixed(1)}
+          {entry.rating?.toFixed(1) ?? "Not rated"}
         </span>
       </div>
 

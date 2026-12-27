@@ -140,7 +140,7 @@ export interface MatchLogEntry {
   opponent_code: string
   score: string
   minutes: number
-  rating: number
+  rating: number | null
   adjusted_rating?: number
   goals: number
   assists: number
